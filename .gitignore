@@ -11,6 +11,9 @@
 # production
 /build
 
+# generated article manifest
+/src/generated
+
 # misc
 .DS_Store
 .env.local
