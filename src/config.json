@@ -1,6 +1,14 @@
 {
-  "siteTitle": "YedTheEmo website",
+  "siteTitle": "YedTheEmo Website",
   "tagline": "My personal webiste serving as a public interface for my opinionated ideas... Should've started this years ago honestly.",
+  "sections": [
+    { "id": "musings", "title": "Musings" },
+    { "id": "literature", "title": "Literature" },
+    { "id": "articles", "title": "Articles" },
+    { "id": "visual-art", "title": "Visual Art" },
+    { "id": "games", "title": "Games" },
+    { "id": "music", "title": "Music" }
+  ],
   "contact": {
     "github": "https://github.com/YedTheEmo",
     "linkedin": "https://www.linkedin.com/in/nur-fyed-tamburani-2321b5252/",

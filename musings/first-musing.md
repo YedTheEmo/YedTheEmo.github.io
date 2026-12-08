@@ -1,5 +1,5 @@
 ---
-title: First Article: LLM Rant
+title: LLM Rant
 date: 2026-12-08
 ---
 

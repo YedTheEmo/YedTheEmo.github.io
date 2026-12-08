@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import config from './config.json';
-import articles from './generated/articles.json';
+import content from './generated/content.json';
 
 const GithubIcon = () => (
   <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false">
@@ -74,17 +74,17 @@ const useRoute = () => {
   return hash.replace(/^#\/?/, '');
 };
 
-const ArticleList = ({ items }) => {
+const ArticleList = ({ items, sectionId }) => {
   if (items.length === 0) {
-    return <p className="empty">No articles yet.</p>;
+    return <p className="empty">Nothing here yet.</p>;
   }
 
   return (
     <ul className="article-list">
-      {items.map((article) => (
-        <li key={article.slug}>
-          <a href={`#/${article.slug}`}>{article.title}</a>
-          {article.date && <span className="date">{article.date}</span>}
+      {items.map((item) => (
+        <li key={item.slug}>
+          <a href={`#/${sectionId}/${item.slug}`}>{item.title}</a>
+          {item.date && <span className="date">{item.date}</span>}
         </li>
       ))}
     </ul>
@@ -93,7 +93,24 @@ const ArticleList = ({ items }) => {
 
 const App = () => {
   const route = useRoute();
-  const article = route ? articles.find((item) => item.slug === route) : null;
+  const segments = route.split('/').filter(Boolean);
+
+  let sectionId = null;
+  let slug = null;
+  if (segments.length >= 2) {
+    sectionId = segments[0];
+    slug = segments[1];
+  } else if (segments.length === 1) {
+    const legacy = (content.musings || []).find((item) => item.slug === segments[0]);
+    if (legacy) {
+      sectionId = 'musings';
+      slug = segments[0];
+    }
+  }
+
+  const article = sectionId
+    ? (content[sectionId] || []).find((item) => item.slug === slug)
+    : null;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -153,10 +170,15 @@ const App = () => {
               <h1>Homepage</h1>
               <p>{config.tagline}</p>
             </section>
-            <section>
-              <h2>Articles</h2>
-              <ArticleList items={articles} />
-            </section>
+            {config.sections.map((section) => (
+              <section key={section.id}>
+                <h2>{section.title}</h2>
+                <ArticleList
+                  sectionId={section.id}
+                  items={content[section.id] || []}
+                />
+              </section>
+            ))}
           </>
         )}
       </main>

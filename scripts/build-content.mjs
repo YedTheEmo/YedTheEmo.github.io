@@ -5,9 +5,12 @@ import matter from 'gray-matter';
 import { marked } from 'marked';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const articlesDir = path.join(root, 'articles');
+const configPath = path.join(root, 'src', 'config.json');
 const outDir = path.join(root, 'src', 'generated');
-const outFile = path.join(outDir, 'articles.json');
+const outFile = path.join(outDir, 'content.json');
+
+const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+const sections = config.sections || [];
 
 function toISODate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -44,49 +47,55 @@ function parseArticle(raw) {
   return { data, content: raw.slice(block[0].length) };
 }
 
-function build() {
-  fs.mkdirSync(outDir, { recursive: true });
+function readSection(section) {
+  const dir = path.join(root, section.id);
+  if (!fs.existsSync(dir)) return [];
 
-  if (!fs.existsSync(articlesDir)) {
-    fs.writeFileSync(outFile, '[]\n');
-    console.log('No articles/ directory found, wrote empty list.');
-    return;
-  }
+  return fs
+    .readdirSync(dir)
+    .filter((file) => file.toLowerCase().endsWith('.md'))
+    .map((file) => {
+      const fullPath = path.join(dir, file);
+      const raw = fs.readFileSync(fullPath, 'utf8');
+      const { data, content } = parseArticle(raw);
+      const slug = file.replace(/\.md$/i, '');
 
-  const files = fs
-    .readdirSync(articlesDir)
-    .filter((file) => file.toLowerCase().endsWith('.md'));
+      const title = data.title ? String(data.title) : firstHeading(content) || slug;
+      const dateSource = data.date ?? fs.statSync(fullPath).mtime;
+      const date = toISODate(dateSource);
 
-  const articles = files.map((file) => {
-    const fullPath = path.join(articlesDir, file);
-    const raw = fs.readFileSync(fullPath, 'utf8');
-    const { data, content } = parseArticle(raw);
-    const slug = file.replace(/\.md$/i, '');
+      return {
+        slug,
+        title,
+        date,
+        html: marked.parse(content, { gfm: true, breaks: false }),
+      };
+    });
+}
 
-    const title = data.title
-      ? String(data.title)
-      : firstHeading(content) || slug;
-
-    const dateSource = data.date ?? fs.statSync(fullPath).mtime;
-    const date = toISODate(dateSource);
-
-    return {
-      slug,
-      title,
-      date,
-      html: marked.parse(content, { gfm: true, breaks: false }),
-    };
-  });
-
-  articles.sort((a, b) => {
+function sortArticles(items) {
+  return items.sort((a, b) => {
     if (a.date && b.date && a.date !== b.date) return a.date < b.date ? 1 : -1;
     if (a.date && !b.date) return -1;
     if (!a.date && b.date) return 1;
     return a.title.localeCompare(b.title);
   });
+}
 
-  fs.writeFileSync(outFile, JSON.stringify(articles, null, 2) + '\n');
-  console.log(`Wrote ${articles.length} article(s) to src/generated/articles.json`);
+function build() {
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const content = {};
+  for (const section of sections) {
+    content[section.id] = sortArticles(readSection(section));
+  }
+
+  fs.writeFileSync(outFile, JSON.stringify(content, null, 2) + '\n');
+
+  const summary = sections
+    .map((section) => `${section.id}: ${content[section.id].length}`)
+    .join(', ');
+  console.log(`Wrote sections to src/generated/content.json (${summary})`);
 }
 
 build();
