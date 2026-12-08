@@ -1,6 +1,6 @@
 --- 
 title: Genesis
-date:  2026-12-08
+date: 2026-12-08T23:49:00+08:00
 ---
 
 ## Regret

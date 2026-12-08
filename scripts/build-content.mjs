@@ -12,10 +12,13 @@ const outFile = path.join(outDir, 'content.json');
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const sections = config.sections || [];
 
-function toISODate(value) {
+function parseDate(value) {
+  if (value == null) return { date: '', timestamp: NaN };
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
-  return date.toISOString().slice(0, 10);
+  if (Number.isNaN(date.getTime())) {
+    return { date: '', timestamp: NaN };
+  }
+  return { date: date.toISOString().slice(0, 10), timestamp: date.getTime() };
 }
 
 function firstHeading(markdown) {
@@ -61,13 +64,22 @@ function readSection(section) {
       const slug = file.replace(/\.md$/i, '');
 
       const title = data.title ? String(data.title) : firstHeading(content) || slug;
-      const dateSource = data.date ?? fs.statSync(fullPath).mtime;
-      const date = toISODate(dateSource);
+
+      let { date, timestamp } = parseDate(data.date);
+      if (Number.isNaN(timestamp)) {
+        if (data.date != null) {
+          console.warn(`Unparseable date "${data.date}" in ${section.id}/${file}, using file mtime`);
+        }
+        const mtime = parseDate(fs.statSync(fullPath).mtime);
+        date = date || mtime.date;
+        timestamp = mtime.timestamp;
+      }
 
       return {
         slug,
         title,
         date,
+        timestamp,
         html: marked.parse(content, { gfm: true, breaks: false }),
       };
     });
@@ -75,9 +87,11 @@ function readSection(section) {
 
 function sortArticles(items) {
   return items.sort((a, b) => {
-    if (a.date && b.date && a.date !== b.date) return a.date < b.date ? 1 : -1;
-    if (a.date && !b.date) return -1;
-    if (!a.date && b.date) return 1;
+    const aValid = !Number.isNaN(a.timestamp);
+    const bValid = !Number.isNaN(b.timestamp);
+    if (aValid && bValid && a.timestamp !== b.timestamp) return b.timestamp - a.timestamp;
+    if (aValid && !bValid) return -1;
+    if (!aValid && bValid) return 1;
     return a.title.localeCompare(b.title);
   });
 }
