@@ -50,13 +50,12 @@ function parseArticle(raw) {
   return { data, content: raw.slice(block[0].length) };
 }
 
-function readSection(section) {
-  const dir = path.join(root, section.id);
+function readPosts(dir, category) {
   if (!fs.existsSync(dir)) return [];
 
   return fs
     .readdirSync(dir)
-    .filter((file) => file.toLowerCase().endsWith('.md'))
+    .filter((file) => file.toLowerCase().endsWith('.md') && !file.startsWith('.'))
     .map((file) => {
       const fullPath = path.join(dir, file);
       const raw = fs.readFileSync(fullPath, 'utf8');
@@ -68,7 +67,7 @@ function readSection(section) {
       let { date, timestamp } = parseDate(data.date);
       if (Number.isNaN(timestamp)) {
         if (data.date != null) {
-          console.warn(`Unparseable date "${data.date}" in ${section.id}/${file}, using file mtime`);
+          console.warn(`Unparseable date "${data.date}" in ${category}/${file}, using file mtime`);
         }
         const mtime = parseDate(fs.statSync(fullPath).mtime);
         date = date || mtime.date;
@@ -80,13 +79,44 @@ function readSection(section) {
         title,
         date,
         timestamp,
+        category,
+        path: category ? `${category}/${slug}` : slug,
         html: marked.parse(content, { gfm: true, breaks: false }),
       };
     });
 }
 
+function readSection(section) {
+  const dir = path.join(root, section.id);
+  if (!fs.existsSync(dir)) return [];
+
+  const posts = readPosts(dir, '');
+
+  const categories = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  for (const category of categories) {
+    posts.push(...readPosts(path.join(dir, category), category));
+  }
+
+  return sortArticles(posts);
+}
+
 function sortArticles(items) {
+  const byCategory = (a, b) => {
+    if (a.category === b.category) return 0;
+    if (a.category === '') return -1;
+    if (b.category === '') return 1;
+    return a.category.localeCompare(b.category);
+  };
+
   return items.sort((a, b) => {
+    const categoryOrder = byCategory(a, b);
+    if (categoryOrder !== 0) return categoryOrder;
+
     const aValid = !Number.isNaN(a.timestamp);
     const bValid = !Number.isNaN(b.timestamp);
     if (aValid && bValid && a.timestamp !== b.timestamp) return b.timestamp - a.timestamp;

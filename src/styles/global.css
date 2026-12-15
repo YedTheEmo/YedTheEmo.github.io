@@ -156,6 +156,24 @@ h2 {
   color: #888;
 }
 
+/* Sub-categories */
+.category {
+  margin-top: 24px;
+}
+
+.category h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #cfcfcf;
+}
+
+.breadcrumb {
+  margin: 0 0 8px;
+  color: #888;
+  font-size: 0.85rem;
+}
+
 /* Article page */
 .back {
   display: inline-block;

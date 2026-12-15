@@ -28,6 +28,15 @@ const InstagramIcon = () => (
   </svg>
 );
 
+const YoutubeIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+    <path
+      fill="currentColor"
+      d="M23.5 6.19a3 3 0 0 0-2.11-2.12C19.5 3.54 12 3.54 12 3.54s-7.5 0-9.39.53A3 3 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3 3 0 0 0 2.11 2.12c1.89.53 9.39.53 9.39.53s7.5 0 9.39-.53a3 3 0 0 0 2.11-2.12A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z"
+    />
+  </svg>
+);
+
 const MailIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
     <rect x="2.5" y="4.5" width="19" height="15" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
@@ -74,6 +83,25 @@ const useRoute = () => {
   return hash.replace(/^#\/?/, '');
 };
 
+const humanize = (value) =>
+  value.replace(/[-_]/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+
+const groupByCategory = (items) => {
+  const roots = [];
+  const categories = new Map();
+
+  for (const item of items) {
+    if (!item.category) {
+      roots.push(item);
+      continue;
+    }
+    if (!categories.has(item.category)) categories.set(item.category, []);
+    categories.get(item.category).push(item);
+  }
+
+  return { roots, categories };
+};
+
 const ArticleList = ({ items, sectionId }) => {
   if (items.length === 0) {
     return <p className="empty">Nothing here yet.</p>;
@@ -82,8 +110,8 @@ const ArticleList = ({ items, sectionId }) => {
   return (
     <ul className="article-list">
       {items.map((item) => (
-        <li key={item.slug}>
-          <a href={`#/${sectionId}/${item.slug}`}>{item.title}</a>
+        <li key={item.path}>
+          <a href={`#/${sectionId}/${item.path}`}>{item.title}</a>
           {item.date && <span className="date">{item.date}</span>}
         </li>
       ))}
@@ -96,12 +124,20 @@ const App = () => {
   const segments = route.split('/').filter(Boolean);
 
   let sectionId = null;
+  let category = '';
   let slug = null;
-  if (segments.length >= 2) {
+
+  if (segments.length === 2) {
     sectionId = segments[0];
     slug = segments[1];
+  } else if (segments.length === 3) {
+    sectionId = segments[0];
+    category = segments[1];
+    slug = segments[2];
   } else if (segments.length === 1) {
-    const legacy = (content.musings || []).find((item) => item.slug === segments[0]);
+    const legacy = (content.musings || []).find(
+      (item) => !item.category && item.slug === segments[0]
+    );
     if (legacy) {
       sectionId = 'musings';
       slug = segments[0];
@@ -109,7 +145,13 @@ const App = () => {
   }
 
   const article = sectionId
-    ? (content[sectionId] || []).find((item) => item.slug === slug)
+    ? (content[sectionId] || []).find(
+        (item) => item.category === category && item.slug === slug
+      )
+    : null;
+
+  const currentSection = sectionId
+    ? config.sections.find((section) => section.id === sectionId)
     : null;
 
   useEffect(() => {
@@ -150,6 +192,15 @@ const App = () => {
           >
             <InstagramIcon />
           </a>
+          <a
+            className="icon-button"
+            href={config.contact.youtube}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="YouTube"
+          >
+            <YoutubeIcon />
+          </a>
           <EmailMenu emails={config.contact.emails} />
         </nav>
       </header>
@@ -160,6 +211,12 @@ const App = () => {
             <a className="back" href="#/">
               &larr; Back
             </a>
+            {currentSection && (
+              <p className="breadcrumb">
+                {currentSection.title}
+                {article.category ? ` / ${humanize(article.category)}` : ''}
+              </p>
+            )}
             <h1>{article.title}</h1>
             {article.date && <p className="date">{article.date}</p>}
             <div className="article-body" dangerouslySetInnerHTML={{ __html: article.html }} />
@@ -170,15 +227,37 @@ const App = () => {
               <h1>Homepage</h1>
               <p>{config.tagline}</p>
             </section>
-            {config.sections.map((section) => (
-              <section key={section.id}>
-                <h2>{section.title}</h2>
-                <ArticleList
-                  sectionId={section.id}
-                  items={content[section.id] || []}
-                />
-              </section>
-            ))}
+            {config.sections.map((section) => {
+              const items = content[section.id] || [];
+              const { roots, categories } = groupByCategory(items);
+              const categoryNames = [...categories.keys()].sort((a, b) =>
+                a.localeCompare(b)
+              );
+
+              return (
+                <section key={section.id}>
+                  <h2>{section.title}</h2>
+                  {items.length === 0 ? (
+                    <p className="empty">Nothing here yet.</p>
+                  ) : (
+                    <>
+                      {roots.length > 0 && (
+                        <ArticleList sectionId={section.id} items={roots} />
+                      )}
+                      {categoryNames.map((category) => (
+                        <div className="category" key={category}>
+                          <h3>{humanize(category)}</h3>
+                          <ArticleList
+                            sectionId={section.id}
+                            items={categories.get(category)}
+                          />
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </section>
+              );
+            })}
           </>
         )}
       </main>
