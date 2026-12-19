@@ -3,7 +3,7 @@ title: TEngine Deep Dive 2 - The Legacy Renderer
 date: 2026-12-19
 ---
 ## Notice
-This article is written whilst TEngine's renderer is actively being modernized to take into consideration the following (1) Visibility Optimization, (2) Instancing and Draw Batching, (3) Asynchronous Resource Management, (4) GPU-driven rendering, (5) Compute Shaders, and (6) Demand-Driven Geometry Streaming. As such, much of the architectural blueprint to be outlined in this article might already be outdated. However, As of the time of this writing, I have already set into stone the actual architectural Evolution that the engine's renderer will path towards.
+This article was written whilst TEngine's renderer is actively being modernized to take into consideration the following (1) Visibility Optimization, (2) Instancing and Draw Batching, (3) Asynchronous Resource Management, (4) GPU-driven rendering, (5) Compute Shaders, and (6) Demand-Driven Geometry Streaming. As such, much of the architectural blueprint to be outlined in this article might already be outdated. However, As of the time of this writing, I have already set into stone the actual architectural Evolution that the engine's renderer will path towards.
 
 I would say that this is an excellent time to write an article deep dive into TEngine's renderer architecture: it allows us to compare the what would soon be legacy, to what it will be (not yet implemented at the time of this writing), allowing us to see from the lens of an architectural evolution.
 
