@@ -2,6 +2,7 @@
 title: TEngine Deep Dive 1 - Overview
 date: 2026-12-12
 ---
+Link to Source: [TEngine Game Engine](https://www.github.com/YedTheEmo/tengine)
 
 ## Overview
 This is the first article of the TEngine deep dive series that will go over and unwrap the intricacies of the engine from Architecture to design patterns and everything in-between and beyond. This will provide an overview of the entirety of the engine's architecture, subsystems, and code-specific design patterns used throughout.
