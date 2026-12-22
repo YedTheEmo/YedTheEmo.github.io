@@ -7,9 +7,9 @@ Link to Source: [TEngine Game Engine](https://www.github.com/YedTheEmo/tengine)
 ## Overview
 This is the first article of the TEngine deep dive series that will go over and unwrap the intricacies of the engine from Architecture to design patterns and everything in-between and beyond. This will provide an overview of the entirety of the engine's architecture, subsystems, and code-specific design patterns used throughout.
 
-First and foremost, Tengine is to a certain extent, coercing the developer to opt for a terminal-heavy workflow. This can be illustrated by the fact that there are feature-rich TUI provided by the tengine executable for editing hexmaps as well as the branching narrative of a developed game.
+First and foremost, TEngine is to a certain extent, coercing the developer to opt for a terminal-heavy workflow. This can be illustrated by the fact that there are feature-rich TUI provided by the `tengine` executable for editing hexmaps as well as the branching narrative of a developed game.
 
-The architecture is built with modularity in mind, segregating each logical subsystem into its own module with submodules within. At a directory level, this is represented as the individual top-level folders of everything either under lib/ or include/tengine/. Speaking of the aforementioned directories, the include/ directory serves as the public interface of the engine, allowing game code to interact with the engine, abstracting away the actual implementation details within the lib/ dirctory. Each compiled module becomes a static library to be linked with the game's executable.
+The architecture is built with modularity in mind, segregating each logical subsystem into its own module with submodules within. At a directory level, this is represented as the individual top-level folders of everything either under lib/ or include/tengine/. Speaking of the aforementioned directories, the include/ directory serves as the public interface of the engine, allowing game code to interact with the engine, abstracting away the actual implementation details within the lib/ directory. Each compiled module becomes a static library to be linked with the game's executable.
 
 The major distinction of TEngine compared to other general-purpose game engines is the fact that it is not a general-purpose engine: it's built to create a certain type of game and is thus highly specialized. Another distinction is the lack of a graphical editor, opting for a terminal-heavy workflow.
 
@@ -67,7 +67,7 @@ Assets owns decoded CPU resources, typed handles, resource scopes, and read-only
 1. Decoded resource - asset data expanded into a usable CPU-side form, like pixels or vertices.
 2. Typed handle - a small identifier that only refers to one kind of resource.
 3. Resource scope - a group of resources that live and are freed together.
-4. VFS - a virtual file system that maps logical paths onto real folders or packages.
+4. VFS - a virtual filesystem that maps logical paths onto real folders or packages.
 5. GPU copy - the version of a resource uploaded to graphics memory.
 6. Scoped lifetime - resources are released automatically when their scope ends.
 

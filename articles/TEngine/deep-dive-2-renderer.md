@@ -3,7 +3,7 @@ title: TEngine Deep Dive 2 - The Legacy Renderer
 date: 2026-12-19
 ---
 ## Notice
-This article was written whilst TEngine's renderer is actively being modernized to take into consideration the following (1) Visibility Optimization, (2) Instancing and Draw Batching, (3) Asynchronous Resource Management, (4) GPU-driven rendering, (5) Compute Shaders, and (6) Demand-Driven Geometry Streaming. As such, much of the architectural blueprint to be outlined in this article might already be outdated. However, As of the time of this writing, I have already set into stone the actual architectural Evolution that the engine's renderer will path towards.
+This article was written whilst TEngine's renderer was actively being modernized to take into consideration the following (1) Visibility Optimization, (2) Instancing and Draw Batching, (3) Asynchronous Resource Management, (4) GPU-driven rendering, (5) Compute Shaders, and (6) Demand-Driven Geometry Streaming. As such, much of the architectural blueprint to be outlined in this article might already be outdated. However, As of the time of this writing, I have already set into stone the actual architectural Evolution that the engine's renderer will path towards.
 
 I would say that this is an excellent time to write an article deep dive into TEngine's renderer architecture: it allows us to compare the what would soon be legacy, to what it will be (not yet implemented at the time of this writing), allowing us to see from the lens of an architectural evolution.
 
@@ -34,13 +34,13 @@ The aforementioned are the decisions set in stone, albeit there were others that
 4. Compute Infrastructure - Currently only vertex and fragment shaders are used, and it will stay that way for some time until a rather heavy workload necessitates such an infrastructure.
 
 ## Legacy Rendering Architecture
-TEngine currently uses a CPU-driven, multipass forward renderer built on Vulkan 1.3, with Slang as its shading language and SDL3 for platform integration. The renderer is designed with cel-shaded environments, 3D models, and billboards as opposed to photorealistic rendering. Essentially, it is desgiend to produce stylized graphics rather than realistic graphics, which allowed it to omit certain features other engines would consider essetnial.
+TEngine currently uses a CPU-driven, multi pass forward renderer built on Vulkan 1.3, with Slang as its shading language and SDL3 for platform integration. The renderer is designed with cel-shaded environments, 3D models, and billboards as opposed to photorealistic rendering. Essentially, it is designed to produce stylized graphics rather than realistic graphics, which allowed it to omit certain features other engines would consider essential.
 
 The CPU is responsible for preparing the frame, collecting scene data, organizing draw commands, preparing GPU resources, and submitting commands to the GPU. The GPU's primary purpose is processing geometry, rasterization, lighting, shadows, and other visual effects. Essentially, there is absolutely no GPU-driven draw submission, indirect drawing, or explicit frustum and occlusion culling. Simply, CPU decides what to draw, GPU draws them, GPU doesn't make decisions.
 
-Lighting is evaluated during world rendering, which makes this a forward renderer. Directional, point, and spot lights are supported. Local lights are evaluated by iterating through them in the framgment shader rather than determining which lights are relevant to specific regions of the scene through tiled or clustered lighting.
+Lighting is evaluated during world rendering, which makes this a forward renderer. Directional, point, and spot lights are supported. Local lights are evaluated by iterating through them in the fragment shader rather than determining which lights are relevant to specific regions of the scene through tiled or clustered lighting.
 
-Directional shadows use a shadow map, while point and spot lights share a shadow atlas. Each spot light uses one shadow map, while each point light uses six to cover all directions. Geometry is rendered from the corresponding light perspectives to generate these maps.
+Directional shadows use a shadow map, while point and spot lights share a shadow atlas. Each spotlight uses one shadow map, while each point light uses six to cover all directions. Geometry is rendered from the corresponding light perspectives to generate these maps.
 
 Shader resources are accessed through conventional Vulkan descriptor sets... Descriptor sets tell shaders where these resources are located. Global rendering parameters are stored in uniform buffers, while per-draw data and local-light information are stored in storage buffers. Push constants are used to identify which draw record the shader should access. Individual textures have their own descriptor pools and descriptor sets, which are rebound when neceswsary. There is no bindless resource architecture.
 
